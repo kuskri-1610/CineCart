@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login</title>
+
+    <!-- REMIXICONS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/3.5.0/remixicon.css" crossorigin="">
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="login-container">
+    <div class="login">
+        <h1 class="login__title">Admin Login</h1>
+
+        <form class="login__form" onsubmit="return false;">
+
+            <div class="login__inputs">
+                <div class="login__box">
+                    <input type="text" id="admin-username"
+                           placeholder="Admin Username"
+                           required class="login__input">
+                    <i class="ri-user-line"></i>
+                </div>
+
+                <div class="login__box">
+                    <input type="password" id="admin-password"
+                           placeholder="Password"
+                           required class="login__input">
+                    <i class="ri-lock-2-fill"></i>
+                </div>
+            </div>
+
+            <div class="login__check">
+                <div class="login__check-box">
+                    <input type="checkbox" class="login__check-input" id="admin-check">
+                    <label for="admin-check" class="login__check-label">Remember me</label>
+                </div>
+
+                <!-- FORGOT PASSWORD -->
+                <a href="#" class="login__forgot" onclick="forgotAdminPassword()">
+                    Forgot Password?
+                </a>
+            </div>
+
+            <!-- LOGIN -->
+            <button type="button" class="login__button" onclick="adminLogin()">
+                Login
+            </button>
+
+            <!-- REGISTER ADMIN -->
+            <button type="button" class="login__button secondary" onclick="registerAdmin()">
+                Register Admin
+            </button>
+
+            <div class="login__register">
+                Not an admin? <a href="index.html">Return to User Login</a>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<script>
+/* ===== ADMIN LOGIN ===== */
+function adminLogin() {
+    const username = document.getElementById("admin-username").value.trim();
+    const password = document.getElementById("admin-password").value.trim();
+
+    const admins = JSON.parse(localStorage.getItem("admins")) || [];
+
+    const admin = admins.find(a =>
+        a.username === username && a.password === password
+    );
+
+    if (admin) {
+        localStorage.setItem("currentAdmin", username);
+        alert("Admin login successful!");
+        window.location.href = "admin-dashboard.html";
+    } else {
+        alert("Invalid admin credentials!");
+    }
+}
+
+/* ===== ADMIN REGISTER ===== */
+function registerAdmin() {
+    const username = prompt("Enter new admin username:");
+    if (!username) return;
+
+    const password = prompt("Enter new admin password:");
+    if (!password) return;
+
+    let admins = JSON.parse(localStorage.getItem("admins")) || [];
+
+    const exists = admins.some(a => a.username === username);
+    if (exists) {
+        alert("Admin already exists!");
+        return;
+    }
+
+    admins.push({ username, password });
+    localStorage.setItem("admins", JSON.stringify(admins));
+
+    alert("Admin registered successfully!");
+}
+
+/* ===== FORGOT ADMIN PASSWORD ===== */
+function forgotAdminPassword() {
+    const username = prompt("Enter admin username:");
+    if (!username) return;
+
+    let admins = JSON.parse(localStorage.getItem("admins")) || [];
+
+    const index = admins.findIndex(a => a.username === username);
+    if (index === -1) {
+        alert("Admin not found!");
+        return;
+    }
+
+    const newPassword = prompt("Enter new password:");
+    if (!newPassword) return;
+
+    admins[index].password = newPassword;
+    localStorage.setItem("admins", JSON.stringify(admins));
+
+    alert("Admin password reset successful!");
+}
+</script>
+
+</body>
+</html>

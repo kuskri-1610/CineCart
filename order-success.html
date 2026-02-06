@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order Successful</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+    --bg:#020617;
+    --card:rgba(255,255,255,.1);
+    --border:rgba(255,255,255,.2);
+    --success:#22c55e;
+    --accent:#3b82f6;
+    --text:#e5e7eb;
+}
+
+*{box-sizing:border-box}
+
+body{
+    margin:0;
+    min-height:100vh;
+    font-family:'Poppins',sans-serif;
+    color:var(--text);
+    background:
+      linear-gradient(rgba(2,6,23,.95),rgba(2,6,23,.95)),
+      url("bg3.jpg");
+    background-size:cover;
+    background-position:center;
+    display:flex;
+    flex-direction:column;
+    overflow-x:hidden;
+}
+
+/* HEADER */
+header{
+    padding:18px;
+    text-align:center;
+    font-size:1.6rem;
+    font-weight:600;
+    background:rgba(2,6,23,.75);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--border);
+}
+
+/* MAIN */
+main{
+    flex:1;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:30px;
+}
+
+.card{
+    background:var(--card);
+    backdrop-filter:blur(18px);
+    border:1px solid var(--border);
+    border-radius:24px;
+    padding:30px;
+    max-width:540px;
+    width:100%;
+    box-shadow:0 20px 50px rgba(0,0,0,.6);
+}
+
+/* SUCCESS ICON */
+.success-icon{
+    width:70px;
+    height:70px;
+    margin:0 auto 15px;
+    border-radius:50%;
+    background:var(--success);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:2rem;
+    animation:pop .5s ease;
+}
+
+@keyframes pop{
+    0%{transform:scale(.6);opacity:0}
+    100%{transform:scale(1);opacity:1}
+}
+
+.card h2{text-align:center}
+.card p{text-align:center;opacity:.9}
+
+/* ORDER DETAILS */
+.order-details{
+    margin-top:20px;
+    padding:18px;
+    background:rgba(255,255,255,.08);
+    border-radius:16px;
+    border:1px solid var(--border);
+}
+
+.order-details ul{padding-left:20px}
+
+/* RATING */
+.rating span{
+    font-size:1.6rem;
+    cursor:pointer;
+    color:#ccc;
+}
+.rating span.active{color:gold}
+
+/* BUTTONS */
+.btn{
+    width:100%;
+    margin-top:14px;
+    padding:14px;
+    border-radius:14px;
+    border:none;
+    font-size:1rem;
+    font-weight:600;
+    cursor:pointer;
+    transition:.3s;
+}
+
+.primary{
+    background:linear-gradient(135deg,#22c55e,#16a34a);
+    color:white;
+}
+
+.secondary{
+    background:linear-gradient(135deg,#3b82f6,#2563eb);
+    color:white;
+}
+
+.btn:hover{
+    transform:translateY(-2px);
+    box-shadow:0 10px 25px rgba(0,0,0,.4);
+}
+
+/* FOOTER */
+footer{
+    text-align:center;
+    padding:15px;
+    font-size:.85rem;
+    opacity:.7;
+}
+
+/* CONFETTI */
+.confetti{
+    position:fixed;
+    top:0;
+    width:10px;
+    height:10px;
+    background:red;
+    animation:fall 3s linear infinite;
+}
+
+@keyframes fall{
+    from{transform:translateY(-10px)}
+    to{transform:translateY(100vh)}
+}
+</style>
+</head>
+
+<body>
+
+<header>🎉 Order Successful</header>
+
+<main>
+<div class="card">
+
+    <div class="success-icon">✓</div>
+
+    <h2>Thank You for Your Purchase!</h2>
+    <p>Your payment was successful.</p>
+
+    <div class="order-details">
+        <p><strong>Order ID:</strong> <span id="order-id"></span></p>
+        <p><strong>Status:</strong> <span id="order-status"></span></p>
+        <ul id="order-details"></ul>
+    </div>
+
+    <!-- RATING -->
+    <div style="margin-top:20px">
+        <h3>⭐ Rate Your Movies</h3>
+        <div class="rating" id="rating"></div>
+    </div>
+
+    <button class="btn secondary" onclick="downloadInvoice()">Download Invoice</button>
+    <button class="btn primary" onclick="redirectToHome()">Back to Movie List</button>
+
+</div>
+</main>
+
+<footer>
+    &copy; 2025 Movie Store. All rights reserved.
+</footer>
+
+<script>
+function downloadInvoice() {
+    const orderId = document.getElementById("order-id").textContent;
+    const status = document.getElementById("order-status").textContent;
+
+    const orders = JSON.parse(localStorage.getItem("orders")) || [];
+    const order = orders.find(o => o.orderId == orderId);
+    if (!order) {
+        alert("Order not found");
+        return;
+    }
+
+    let invoiceText = `
+INVOICE
+-------------------------
+Order ID: ${orderId}
+Status: ${status}
+Date: ${new Date().toLocaleString()}
+
+Movies Purchased:
+`;
+
+    order.movies.forEach((m, i) => {
+        invoiceText += `${i + 1}. ${m.title} - ₹${m.price}\n`;
+    });
+
+    invoiceText += `
+-------------------------
+Thank you for your purchase!
+Movie Store
+`;
+
+    const blob = new Blob([invoiceText], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Invoice_Order_${orderId}.txt`;
+    document.body.appendChild(a);
+    a.click();
+
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+</script>
+
+
+</body>
+</html>

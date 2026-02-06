@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order History</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+    --bg:#020617;
+    --card:rgba(255,255,255,.1);
+    --border:rgba(255,255,255,.2);
+    --accent:#3b82f6;
+    --danger:#ef4444;
+    --text:#e5e7eb;
+}
+
+*{box-sizing:border-box}
+
+body{
+    margin:0;
+    min-height:100vh;
+    font-family:'Poppins',sans-serif;
+    color:var(--text);
+    background:
+      linear-gradient(rgba(2,6,23,.95),rgba(2,6,23,.95)),
+      url("bg3.jpg");
+    background-size:cover;
+    background-position:center;
+}
+
+/* HEADER */
+header{
+    padding:18px;
+    text-align:center;
+    font-size:1.6rem;
+    font-weight:600;
+    background:rgba(2,6,23,.75);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--border);
+}
+
+/* MAIN */
+main{
+    padding:30px;
+    max-width:900px;
+    margin:auto;
+}
+
+/* CONTROLS */
+.controls{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:20px;
+}
+
+.controls input,
+.controls select{
+    padding:12px;
+    border-radius:10px;
+    border:1px solid var(--border);
+    background:rgba(255,255,255,.08);
+    color:white;
+}
+
+/* ORDER CARD */
+.order-item{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:18px;
+    padding:20px;
+    margin-bottom:20px;
+    box-shadow:0 10px 30px rgba(0,0,0,.5);
+}
+
+.order-item h3{
+    margin-top:0;
+}
+
+/* BUTTONS */
+button{
+    padding:10px 16px;
+    border-radius:10px;
+    border:none;
+    cursor:pointer;
+    font-weight:600;
+    margin-right:10px;
+}
+
+.download{background:var(--accent);color:white}
+.clear{background:var(--danger);color:white}
+
+/* EMPTY */
+.empty{
+    text-align:center;
+    opacity:.8;
+}
+</style>
+</head>
+
+<body>
+
+<header>📜 Order History</header>
+
+<main>
+
+<div class="controls">
+    <input type="text" id="searchInput" placeholder="Search by Order ID">
+    <select id="statusFilter">
+        <option value="">All Status</option>
+        <option value="Payment Confirmed">Payment Confirmed</option>
+        <option value="Pending">Pending</option>
+    </select>
+    <button class="clear" onclick="clearOrders()">Clear History</button>
+</div>
+
+<div id="order-history"></div>
+
+</main>
+
+<script>
+let orders = JSON.parse(localStorage.getItem("orders")) || [];
+
+document.getElementById("searchInput").oninput = renderOrders;
+document.getElementById("statusFilter").onchange = renderOrders;
+
+/* DISPLAY ORDERS */
+function renderOrders(){
+    const container=document.getElementById("order-history");
+    container.innerHTML="";
+
+    const search=document.getElementById("searchInput").value;
+    const status=document.getElementById("statusFilter").value;
+
+    let filtered=[...orders];
+
+    if(search){
+        filtered=filtered.filter(o=>o.orderId.toString().includes(search));
+    }
+
+    if(status){
+        filtered=filtered.filter(o=>o.status===status);
+    }
+
+    if(filtered.length===0){
+        container.innerHTML='<p class="empty">No orders found.</p>';
+        return;
+    }
+
+    filtered.forEach(order=>{
+        const div=document.createElement("div");
+        div.className="order-item";
+        div.innerHTML=`
+            <h3>Order ID: ${order.orderId}</h3>
+            <p><b>Date:</b> ${new Date(order.date).toLocaleString()}</p>
+            <p><b>Status:</b> ${order.status}</p>
+            <p><b>Total Amount:</b> ₹${order.totalAmount}</p>
+            <p><b>Movies:</b></p>
+            <ul>
+                ${order.movies.map(m=>`<li>${m.title}</li>`).join("")}
+            </ul>
+            <button class="download" onclick="downloadInvoice(${order.orderId})">Download Invoice</button>
+        `;
+        container.appendChild(div);
+    });
+}
+
+/* DOWNLOAD INVOICE */
+function downloadInvoice(orderId){
+    const order=orders.find(o=>o.orderId===orderId);
+    if(!order) return;
+
+    let text=`INVOICE\n-----------------\nOrder ID: ${orderId}\nDate: ${new Date(order.date).toLocaleString()}\nStatus: ${order.status}\n\nMovies:\n`;
+
+    order.movies.forEach((m,i)=>{
+        text+=`${i+1}. ${m.title}\n`;
+    });
+
+    text+=`\nTotal Amount: ₹${order.totalAmount}\n\nThank you for your purchase!`;
+
+    const blob=new Blob([text],{type:"text/plain"});
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download=`Invoice_${orderId}.txt`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+}
+
+/* CLEAR ORDERS */
+function clearOrders(){
+    if(confirm("Are you sure you want to clear all order history?")){
+        localStorage.removeItem("orders");
+        orders=[];
+        renderOrders();
+    }
+}
+
+renderOrders();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Movie List</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+body{
+    font-family:'Roboto',sans-serif;
+    margin:0;
+    color:#eaeaea;
+    background:
+      linear-gradient(rgba(10,10,5,.85),rgba(10,10,20,.85)),
+      url("https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTR8fG1vdmllfGVufDB8fDB8fHww");
+    background-size:cover;
+    background-attachment:fixed;
+}
+
+header{
+    background:rgba(0, 2, 5, 0.8);
+    padding:16px 30px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+header button,
+.cart-icon,
+.user-icon,
+.order-history-icon{
+    background:rgba(255,255,255,.15);
+    color:#fff;
+    border:none;
+    padding:10px 14px;
+    border-radius:10px;
+    margin-left:8px;
+    cursor:pointer;
+}
+
+#cart-count{
+    background:crimson;
+    border-radius:50%;
+    padding:4px 9px;
+    font-size:.8em;
+}
+
+main{padding:40px}
+
+.search-filter{
+    display:flex;
+    justify-content:center;
+    gap:15px;
+    margin-bottom:35px;
+    flex-wrap:wrap;
+}
+
+.search-filter input,
+.search-filter select{
+    width:260px;
+    padding:14px 20px;
+    border-radius:30px;
+    border:none;
+    background:rgba(255,255,255,.15);
+    color:#0e0505;
+}
+
+.movie-item{
+    display:flex;
+    background:rgba(255,255,255,.1);
+    border-radius:16px;
+    margin-bottom:30px;
+    overflow:hidden;
+}
+
+.movie-item img{
+    width:160px;
+    height:240px;
+    object-fit:cover;
+}
+
+.movie-details{padding:20px}
+
+.movie-details button{
+    margin-top:10px;
+    padding:10px 20px;
+    border-radius:25px;
+    border:none;
+    cursor:pointer;
+    background:linear-gradient(135deg,#ff416c,#ff4b2b);
+    color:white;
+}
+
+#requestModal{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.75);
+    justify-content:center;
+    align-items:center;
+}
+
+#requestModal .box{
+    background:#111;
+    padding:25px;
+    border-radius:15px;
+    width:320px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>🎬 Movie List</h1>
+<div>
+    <span class="cart-icon" onclick="redirectToCart()">🛒 <span id="cart-count">0</span></span>
+    <span class="user-icon" onclick="showUserDetails()">👤 User</span>
+    <span class="order-history-icon" onclick="redirectToOrderHistory()">📜 Orders</span>
+    <button onclick="openRequestForm()">➕ Request Movie</button>
+    <button onclick="logout()">Logout</button>
+</div>
+</header>
+
+<main>
+<h2 style="text-align:center">Available Movies</h2>
+
+<div class="search-filter">
+    <input type="text" id="searchInput" placeholder="Search title or genre" onkeyup="applyFilters()">
+    <select id="sortSelect" onchange="applyFilters()">
+        <option value="">Sort by Price</option>
+        <option value="low">Low → High</option>
+        <option value="high">High → Low</option>
+    </select>
+</div>
+
+<div id="movie-list"></div>
+</main>
+
+<!-- REQUEST MOVIE MODAL -->
+<div id="requestModal">
+  <div class="box">
+    <h3>Request New Movie</h3>
+    <input id="reqTitle" placeholder="Movie Title" style="width:100%;padding:10px;margin:6px 0">
+    <input id="reqGenre" placeholder="Genre" style="width:100%;padding:10px;margin:6px 0">
+    <textarea id="reqMsg" placeholder="Message" style="width:100%;padding:10px;margin:6px 0"></textarea>
+    <div style="text-align:right">
+        <button onclick="closeRequestForm()">Cancel</button>
+        <button onclick="submitMovieRequest()">Submit</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== DATA ===== */
+const movies = JSON.parse(localStorage.getItem("movies")) || [];
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+/* ===== DISPLAY ===== */
+function displayMovies(list){
+    const box=document.getElementById("movie-list");
+    box.innerHTML="";
+    if(list.length===0){
+        box.innerHTML="<p>No movies found</p>";
+        return;
+    }
+    list.forEach((m,i)=>{
+        box.innerHTML+=`
+        <div class="movie-item">
+          <img src="${m.poster}">
+          <div class="movie-details">
+            <h3>${m.title}</h3>
+            <p>Genre: ${m.genre}</p>
+            <p>Price: ${m.price}</p>
+            <button onclick="viewMovieDetails(${i})">View</button>
+            <button onclick="addToCart(${i})">Add to Cart</button>
+          </div>
+        </div>`;
+    });
+}
+
+/* ===== SEARCH & SORT ===== */
+function applyFilters(){
+    let filtered=[...movies];
+    const s=document.getElementById("searchInput").value.toLowerCase();
+    const sort=document.getElementById("sortSelect").value;
+
+    if(s){
+        filtered=filtered.filter(m=>m.title.toLowerCase().includes(s)||m.genre.toLowerCase().includes(s));
+    }
+    if(sort==="low") filtered.sort((a,b)=>a.price-b.price);
+    if(sort==="high") filtered.sort((a,b)=>b.price-a.price);
+
+    displayMovies(filtered);
+}
+
+/* ===== CART ===== */
+function addToCart(i){
+    cart.push(movies[i]);
+    localStorage.setItem("cart",JSON.stringify(cart));
+    updateCartCount();
+    alert("Added to cart");
+}
+function updateCartCount(){
+    document.getElementById("cart-count").textContent=cart.length;
+}
+
+/* ===== NAVIGATION ===== */
+function redirectToCart(){location.href="cart.html"}
+function redirectToOrderHistory(){location.href="order-history.html"}
+function viewMovieDetails(i){location.href=`movie-details.html?movieIndex=${i}`}
+function showUserDetails(){
+    alert("User: "+(localStorage.getItem("currentUser")||"Guest"));
+}
+function logout(){
+    localStorage.removeItem("currentUser");
+    location.href="index.html";
+}
+
+/* ===== REQUEST MOVIE ===== */
+function openRequestForm(){requestModal.style.display="flex"}
+function closeRequestForm(){requestModal.style.display="none"}
+
+function submitMovieRequest(){
+    const title=reqTitle.value.trim();
+    const genre=reqGenre.value.trim();
+    const msg=reqMsg.value.trim();
+    if(!title||!genre){alert("Fill title & genre");return}
+
+    const requests=JSON.parse(localStorage.getItem("movieRequests"))||[];
+    requests.push({
+        title,genre,message:msg,
+        user:localStorage.getItem("currentUser")||"Guest",
+        date:new Date().toLocaleString()
+    });
+    localStorage.setItem("movieRequests",JSON.stringify(requests));
+    alert("Request submitted");
+    closeRequestForm();
+    reqTitle.value=reqGenre.value=reqMsg.value="";
+}
+
+/* ===== INIT ===== */
+updateCartCount();
+displayMovies(movies);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movie Order Login</title>
+
+    <!-- REMIXICONS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/3.5.0/remixicon.css" crossorigin="">
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="login-container">
+    <div class="login">
+
+        <!-- LOGO -->
+        <div class="login__logo">
+            <img src="C:\Users\kuskr\OneDrive\Documents\Desktop\VLMS\lg.jpeg" alt="MovieSphere">
+        </div>
+
+        <h1 class="login__title">Welcome MovieSphere</h1>
+
+        <form class="login__form" onsubmit="return false;">
+
+            <div class="login__inputs">
+                <!-- Email / Phone / Username -->
+                <div class="login__box">
+                    <input type="text" id="loginId"
+                           placeholder="Email / Phone / Username"
+                           required class="login__input">
+                    <i class="ri-mail-line"></i>
+                </div>
+
+                <!-- Password -->
+                <div class="login__box">
+                    <input type="password" id="password"
+                           placeholder="Password"
+                           required class="login__input">
+                    <i class="ri-lock-2-fill"></i>
+                </div>
+            </div>
+
+            <div class="login__check">
+                <div class="login__check-box">
+                    <input type="checkbox" class="login__check-input" id="user-check">
+                    <label for="user-check" class="login__check-label">Remember me</label>
+                </div>
+
+                <!-- FORGOT PASSWORD -->
+                <a href="#" class="login__forgot" onclick="forgotPassword()">Forgot Password?</a>
+            </div>
+
+            <!-- Normal Login -->
+            <button type="button" class="login__button" onclick="login()">
+                Login
+            </button>
+
+            <!-- Facebook Login -->
+            <button type="button" class="login__button facebook" onclick="loginWithFacebook()">
+                <i class="ri-facebook-fill"></i> Login with Facebook
+            </button>
+
+            <!-- Admin Login -->
+            <button type="button" class="login__button secondary" onclick="redirectAdminLogin()">
+                Login as Administrator
+            </button>
+
+            <div class="login__register">
+                Don't have an account? <a href="register.html">Register</a>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<script>
+/* ===== LOGIN USING EMAIL / PHONE / USERNAME ===== */
+function login() {
+    const loginId = document.getElementById("loginId").value.trim();
+    const password = document.getElementById("password").value.trim();
+
+    const users = JSON.parse(localStorage.getItem("users")) || [];
+
+    const user = users.find(u =>
+        (u.username === loginId ||
+         u.email === loginId ||
+         u.phone === loginId) &&
+        u.password === password
+    );
+
+    if (user) {
+        localStorage.setItem("currentUser", user.username);
+        alert("Login successful!");
+        window.location.href = "movie-list.html";
+    } else {
+        alert("Invalid Email / Phone / Username or Password");
+    }
+}
+
+/* ===== FORGOT PASSWORD ===== */
+function forgotPassword() {
+    const loginId = prompt("Enter Email / Phone / Username");
+    if (!loginId) return;
+
+    let users = JSON.parse(localStorage.getItem("users")) || [];
+
+    const userIndex = users.findIndex(u =>
+        u.username === loginId ||
+        u.email === loginId ||
+        u.phone === loginId
+    );
+
+    if (userIndex === -1) {
+        alert("User not found!");
+        return;
+    }
+
+    const newPassword = prompt("Enter New Password");
+    if (!newPassword) return;
+
+    users[userIndex].password = newPassword;
+    localStorage.setItem("users", JSON.stringify(users));
+
+    alert("Password reset successful!");
+}
+
+/* ===== FACEBOOK LOGIN (DEMO) ===== */
+function loginWithFacebook() {
+    localStorage.setItem("currentUser", "Facebook User");
+    alert("Logged in with Facebook (Demo)");
+    window.location.href = "movie-list.html";
+}
+
+/* ===== ADMIN LOGIN ===== */
+function redirectAdminLogin() {
+    window.location.href = "admin-login.html";
+}
+</script>
+
+</body>
+</html>

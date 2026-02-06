@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Movie Details</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+    --bg:#020617;
+    --card:rgba(255,255,255,.1);
+    --border:rgba(255,255,255,.2);
+    --accent:#3b82f6;
+    --success:#22c55e;
+    --danger:#ef4444;
+    --text:#e5e7eb;
+}
+
+*{box-sizing:border-box}
+
+body{
+    margin:0;
+    font-family:'Poppins',sans-serif;
+    color:var(--text);
+    background:
+      linear-gradient(rgba(2,6,23,.95),rgba(2,6,23,.95)),
+      url("bg3.jpg");
+    background-size:cover;
+    background-position:center;
+}
+
+/* HEADER */
+header{
+    padding:16px 25px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    background:rgba(2,6,23,.8);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--border);
+}
+
+header button{
+    background:var(--accent);
+    color:white;
+    border:none;
+    padding:10px 16px;
+    border-radius:10px;
+    cursor:pointer;
+}
+
+/* MAIN */
+main{
+    padding:30px;
+    display:grid;
+    gap:25px;
+    justify-content:center;
+}
+
+/* CARD */
+.card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:22px;
+    padding:25px;
+    max-width:900px;
+    width:100%;
+    box-shadow:0 18px 45px rgba(0,0,0,.6);
+}
+
+/* MOVIE LAYOUT */
+.movie-box{
+    display:grid;
+    grid-template-columns:250px 1fr;
+    gap:25px;
+}
+
+.movie-box img{
+    width:100%;
+    border-radius:16px;
+    object-fit:cover;
+    box-shadow:0 10px 25px rgba(0,0,0,.6);
+}
+
+@media(max-width:768px){
+    .movie-box{
+        grid-template-columns:1fr;
+    }
+}
+
+/* STARS */
+.star{
+    font-size:1.9rem;
+    cursor:pointer;
+    color:#6b7280;
+}
+.star.active{color:gold}
+
+/* BUTTONS */
+.btn{
+    padding:10px 18px;
+    border-radius:10px;
+    border:none;
+    font-weight:600;
+    cursor:pointer;
+    margin-top:10px;
+}
+.primary{background:var(--success);color:white}
+.secondary{background:var(--accent);color:white}
+.danger{background:var(--danger);color:white}
+
+/* REVIEW */
+.review{
+    background:rgba(255,255,255,.07);
+    padding:14px;
+    border-radius:14px;
+    margin-bottom:12px;
+    border:1px solid var(--border);
+}
+
+.review small{opacity:.7}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h2>🎬 Movie Details</h2>
+    <button onclick="goBack()">⬅ Back</button>
+</header>
+
+<main>
+
+<!-- MOVIE DETAILS -->
+<div class="card">
+    <div class="movie-box">
+        <img id="movie-poster" src="" alt="Movie Poster">
+        <div id="movie-details"></div>
+    </div>
+</div>
+
+<!-- REVIEW & RATING -->
+<div class="card">
+    <h3>⭐ Rate & Review</h3>
+
+    <div id="rating-stars"></div>
+    <p id="avg-rating"></p>
+
+    <textarea id="user-review"
+        placeholder="Write your review..."
+        style="width:100%;padding:12px;border-radius:10px;"></textarea>
+
+    <button class="btn primary" onclick="submitReview()">Submit Review</button>
+    <button class="btn secondary" onclick="toggleFavorite()">❤️ Favorite</button>
+
+    <h3 style="margin-top:20px">
+        Reviews (<span id="review-count">0</span>)
+    </h3>
+    <div id="reviews"></div>
+</div>
+
+</main>
+
+<script>
+const params = new URLSearchParams(location.search);
+const index = params.get("movieIndex");
+
+const movies = JSON.parse(localStorage.getItem("movies")) || [];
+const movie = movies[index] || {
+    title:"Unknown",
+    genre:"N/A",
+    price:"N/A",
+    description:"No description available.",
+    poster:""
+};
+
+const user = localStorage.getItem("currentUser") || "Anonymous";
+const reviewsKey = "reviews_" + movie.title;
+let reviews = JSON.parse(localStorage.getItem(reviewsKey)) || [];
+let selectedRating = 0;
+
+/* MOVIE DETAILS */
+document.getElementById("movie-details").innerHTML = `
+<h2>${movie.title}</h2>
+<p><b>Genre:</b> ${movie.genre}</p>
+<p><b>Price:</b> ${movie.price}</p>
+<p>${movie.description}</p>
+`;
+
+document.getElementById("movie-poster").src =
+    movie.poster || "https://via.placeholder.com/300x450?text=No+Poster";
+
+/* STAR RATING */
+function renderStars(){
+    const box=document.getElementById("rating-stars");
+    box.innerHTML="";
+    for(let i=1;i<=5;i++){
+        const s=document.createElement("span");
+        s.textContent="★";
+        s.className="star"+(i<=selectedRating?" active":"");
+        s.onclick=()=>{selectedRating=i;renderStars()};
+        box.appendChild(s);
+    }
+}
+renderStars();
+
+/* DISPLAY REVIEWS */
+function displayReviews(){
+    const container=document.getElementById("reviews");
+    container.innerHTML="";
+    document.getElementById("review-count").textContent=reviews.length;
+
+    if(!reviews.length){
+        container.innerHTML="<p>No reviews yet</p>";
+        document.getElementById("avg-rating").textContent="";
+        return;
+    }
+
+    let total=0;
+    reviews.forEach((r,i)=>{
+        total+=r.rating;
+        const div=document.createElement("div");
+        div.className="review";
+        div.innerHTML=`
+            <b>${r.user}</b> ⭐${r.rating}<br>
+            ${r.comment}<br>
+            <small>${r.time}</small>
+            ${r.user===user?`<br><button class="btn danger" onclick="deleteReview(${i})">Delete</button>`:""}
+        `;
+        container.appendChild(div);
+    });
+
+    document.getElementById("avg-rating").textContent =
+        "Average Rating: ⭐" + (total/reviews.length).toFixed(1);
+}
+
+/* SUBMIT REVIEW */
+function submitReview(){
+    const text=document.getElementById("user-review").value.trim();
+    if(!text || selectedRating===0){
+        alert("Please add review and rating");
+        return;
+    }
+
+    reviews.push({
+        user,
+        comment:text,
+        rating:selectedRating,
+        time:new Date().toLocaleString()
+    });
+
+    localStorage.setItem(reviewsKey,JSON.stringify(reviews));
+    document.getElementById("user-review").value="";
+    selectedRating=0;
+    renderStars();
+    displayReviews();
+}
+
+/* DELETE REVIEW */
+function deleteReview(i){
+    if(confirm("Delete your review?")){
+        reviews.splice(i,1);
+        localStorage.setItem(reviewsKey,JSON.stringify(reviews));
+        displayReviews();
+    }
+}
+
+/* FAVORITE */
+function toggleFavorite(){
+    let fav=JSON.parse(localStorage.getItem("favorites"))||[];
+    if(!fav.includes(movie.title)){
+        fav.push(movie.title);
+        alert("Added to favorites");
+    }else{
+        fav=fav.filter(f=>f!==movie.title);
+        alert("Removed from favorites");
+    }
+    localStorage.setItem("favorites",JSON.stringify(fav));
+}
+
+function goBack(){
+    window.location.href="movie-list.html";
+}
+
+displayReviews();
+</script>
+
+</body>
+</html>

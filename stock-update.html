@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Management</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+    --card:rgba(255,255,255,.08);
+    --border:rgba(255,255,255,.15);
+    --accent:#3b82f6;
+    --danger:#ef4444;
+    --text:#e5e7eb;
+}
+
+*{box-sizing:border-box}
+
+body{
+    margin:0;
+    font-family:'Poppins',sans-serif;
+    color:var(--text);
+    background:
+      linear-gradient(rgba(15,23,42,.95),rgba(15,23,42,.95)),
+      url("bg2.jpg");
+    background-size:cover;
+    background-attachment:fixed;
+}
+
+/* HEADER */
+header{
+    position:sticky;
+    top:0;
+    z-index:10;
+    padding:18px 30px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    background:rgba(15,23,42,.85);
+    backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--border);
+}
+
+header button{
+    background:var(--accent);
+    color:white;
+    border:none;
+    padding:10px 16px;
+    border-radius:10px;
+    cursor:pointer;
+}
+
+/* MAIN */
+main{
+    padding:30px;
+    display:grid;
+    gap:30px;
+}
+
+section{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:18px;
+    padding:25px;
+    box-shadow:0 10px 25px rgba(0,0,0,.4);
+}
+
+input,textarea{
+    width:100%;
+    padding:12px;
+    border-radius:10px;
+    border:1px solid var(--border);
+    background:rgba(255,255,255,.06);
+    color:white;
+    margin:8px 0;
+}
+
+button{
+    padding:10px 16px;
+    border-radius:10px;
+    border:none;
+    cursor:pointer;
+}
+
+.add{background:var(--accent);color:white}
+.remove{background:var(--danger);color:white}
+
+.card{
+    background:rgba(255,255,255,.06);
+    border:1px solid var(--border);
+    padding:15px;
+    border-radius:14px;
+    margin-bottom:12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🎬 Stock Management</h1>
+    <button onclick="logout()">Logout</button>
+</header>
+
+<main>
+
+<!-- ADD / EDIT MOVIE -->
+<section>
+<h2>➕ Add / Edit Movie</h2>
+
+<input id="new-movie-title" placeholder="Movie Title">
+<input id="new-movie-genre" placeholder="Genre">
+<input id="new-movie-price" type="number" placeholder="Price">
+<textarea id="new-movie-description" placeholder="Description"></textarea>
+<input type="file" id="new-movie-poster" accept="image/*">
+
+<button class="add" id="addBtn" onclick="saveMovie()">Add Movie</button>
+</section>
+
+<!-- SEARCH MOVIES -->
+<section>
+<h2>🔍 Search / Manage Movies</h2>
+<input id="search-movie" placeholder="Search by title" oninput="searchMovies()">
+<div id="movie-results"></div>
+</section>
+
+<!-- REQUESTED MOVIES -->
+<section>
+<h2>📩 Requested Movies</h2>
+<div id="request-list"></div>
+</section>
+
+</main>
+
+<script>
+let movies = JSON.parse(localStorage.getItem("movies")) || [];
+let requests = JSON.parse(localStorage.getItem("movieRequests")) || [];
+let editIndex = null;
+
+/* SEARCH MOVIES */
+function searchMovies(){
+    const q = document.getElementById("search-movie").value.toLowerCase();
+    const box = document.getElementById("movie-results");
+    box.innerHTML = "";
+
+    movies.filter(m=>m.title.toLowerCase().includes(q))
+    .forEach((m,i)=>{
+        box.innerHTML += `
+        <div class="card">
+            <b>${m.title}</b><br>
+            Genre: ${m.genre}<br>
+            Price: ${m.price}<br><br>
+            <button class="add" onclick="editMovie(${i})">Edit</button>
+            <button class="remove" onclick="removeMovie(${i})">Remove</button>
+        </div>`;
+    });
+}
+
+/* SAVE (ADD / UPDATE) MOVIE */
+function saveMovie(){
+    const title = document.getElementById("new-movie-title").value.trim();
+    const genre = document.getElementById("new-movie-genre").value.trim();
+    const price = document.getElementById("new-movie-price").value.trim();
+    const desc  = document.getElementById("new-movie-description").value.trim();
+    const file  = document.getElementById("new-movie-poster").files[0];
+
+    if(!title || !genre || !price || !desc || (editIndex===null && !file)){
+        alert("Please fill all fields");
+        return;
+    }
+
+    function save(poster){
+        const data = {
+            title, genre,
+            price: "₹"+price,
+            description: desc,
+            poster
+        };
+
+        if(editIndex === null){
+            movies.push(data);
+        } else {
+            movies[editIndex] = {...movies[editIndex], ...data};
+        }
+
+        localStorage.setItem("movies", JSON.stringify(movies));
+        alert(editIndex===null ? "Movie added" : "Movie updated");
+        location.reload();
+    }
+
+    if(file){
+        const r = new FileReader();
+        r.onload = () => save(r.result);
+        r.readAsDataURL(file);
+    } else {
+        save(movies[editIndex].poster);
+    }
+}
+
+/* EDIT MOVIE */
+function editMovie(i){
+    const m = movies[i];
+    editIndex = i;
+
+    document.getElementById("new-movie-title").value = m.title;
+    document.getElementById("new-movie-genre").value = m.genre;
+    document.getElementById("new-movie-price").value = m.price.replace("₹","");
+    document.getElementById("new-movie-description").value = m.description;
+
+    document.getElementById("addBtn").textContent = "Update Movie";
+    window.scrollTo({top:0,behavior:"smooth"});
+}
+
+/* REMOVE MOVIE */
+function removeMovie(i){
+    if(confirm("Remove this movie?")){
+        movies.splice(i,1);
+        localStorage.setItem("movies", JSON.stringify(movies));
+        searchMovies();
+    }
+}
+
+/* REQUESTED MOVIES */
+function showRequests(){
+    const box = document.getElementById("request-list");
+    box.innerHTML = requests.length ? requests.map((r,i)=>`
+        <div class="card">
+            <b>${r.title}</b><br>
+            Genre: ${r.genre}<br>
+            User: ${r.user}<br><br>
+            <button class="add" onclick="editRequest(${i})">Edit</button>
+            <button class="add" onclick="moveRequestToAdd(${i})">Add to Stock</button>
+            <button class="remove" onclick="deleteRequest(${i})">Delete</button>
+        </div>
+    `).join("") : "No movie requests";
+}
+
+function editRequest(i){
+    const t = prompt("Edit title:", requests[i].title);
+    if(!t) return;
+    requests[i].title = t;
+    localStorage.setItem("movieRequests", JSON.stringify(requests));
+    showRequests();
+}
+
+function moveRequestToAdd(i){
+    const r = requests[i];
+    document.getElementById("new-movie-title").value = r.title;
+    document.getElementById("new-movie-genre").value = r.genre || "";
+    document.getElementById("new-movie-description").value =
+        r.message || "Requested movie";
+    window.scrollTo({top:0,behavior:"smooth"});
+    alert("Enter price & poster, then click Add Movie");
+}
+
+function deleteRequest(i){
+    if(confirm("Delete request?")){
+        requests.splice(i,1);
+        localStorage.setItem("movieRequests", JSON.stringify(requests));
+        showRequests();
+    }
+}
+
+function logout(){
+    window.location.href = "index.html";
+}
+
+/* INIT */
+showRequests();
+</script>
+
+</body>
+</html>
